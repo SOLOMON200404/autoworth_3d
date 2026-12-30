@@ -1,109 +1,214 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AutoWorth – Used Car Fair-Price Bot</title>
-<meta name="description" content="AI-powered used car fair-price estimator with interactive 3D visuals, trained on CarDekho listings.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=cleanup-1">
-<script type="importmap">
-{ "imports": { "three": "/static/vendor/three.module.min.js", "three/addons/": "/static/vendor/" } }
-</script>
-</head>
-<body>
-<nav class="nav">
-  <a class="brand" href="#top"><span class="dot"></span>AutoWorth</a>
-  <div class="links">
-    <a href="#studio">Estimator</a>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <canvas id="heroCanvas" aria-hidden="true"></canvas>
-  <div class="hero-copy">
-    <span class="eyebrow">AI · 3D · CarDekho data</span>
-    <h1>Know what a used car<br><em>is truly worth.</em></h1>
-    <p>A machine-learning price engine trained on thousands of real listings. Configure a car, watch it come alive in 3D, and get a fair-price range in seconds.</p>
-    <div class="cta">
-      <a class="btn primary" href="#studio">Estimate a price</a>
-    </div>
-    <div class="stats" id="heroStats"></div>
-  </div>
-</header>
-
-<main>
-<section class="studio" id="studio">
-  <div class="section-head">
-    <span class="eyebrow">Estimator</span>
-    <h2>Configure your car</h2>
-    <p>Prices update live as you change the details. The 3D car reshapes itself to match engine size and power.</p>
-  </div>
-
-  <div class="studio-grid">
-    <div class="col-left">
-      <form id="form" class="glass form" autocomplete="off">
-        <div class="row2">
-          <label>Brand<select id="brand"></select></label>
-          <label>Fuel<select id="fuel"></select></label>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoWorth | Used car valuation in India</title>
+    <meta
+      name="description"
+      content="Estimate Indian used-car listing prices. Check the price range, compare similar cars and save a valuation report."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/style.css?v=3" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/static/vendor/three.module.min.js",
+          "three/addons/": "/static/vendor/"
+        }
+      }
+    </script>
+    <script defer src="/static/app.js?v=3"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="/"
+          ><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true">
+            <path
+              fill="#ff6029"
+              d="M0 27 14 3h8l14 24h-9L18 11 9 27zm13 0 5-9 5 9z"
+            /></svg
+          >AutoWorth</a
+        >
+        <a class="about" href="#method">Pricing method</a>
+        <button id="compare">Shortlist <span id="total">0</span></button>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <div class="kicker">Used cars &nbsp; / &nbsp; India</div>
+          <h1>What’s your car worth?</h1>
         </div>
-        <div class="row2">
-          <label>Transmission<select id="transmission"></select></label>
-          <label>Seller type<select id="seller_type"></select></label>
-        </div>
-        <div class="row2">
-          <label>Owner<select id="owner"></select></label>
-          <label>Seats<select id="seats"></select></label>
-        </div>
-        <label class="rng">Year <output id="o_year"></output><input type="range" id="year" min="1995" max="2026" step="1"></label>
-        <label class="rng">Kilometres driven <output id="o_km"></output><input type="range" id="km_driven" min="0" max="300000" step="1000"></label>
-        <label class="rng">Engine <output id="o_engine"></output><input type="range" id="engine" min="600" max="3500" step="50"></label>
-        <label class="rng">Max power <output id="o_max_power"></output><input type="range" id="max_power" min="35" max="250" step="1"></label>
-        <label class="rng">Mileage <output id="o_mileage"></output><input type="range" id="mileage" min="8" max="35" step="0.5"></label>
-        <label>Seller's asking price (₹, optional)
-          <input type="number" id="asking" min="0" step="10000" placeholder="e.g. 550000"></label>
-        <div class="colors" id="colors" role="radiogroup" aria-label="Car colour"></div>
-        <button class="btn primary wide" type="submit">Estimate fair price</button>
-      </form>
-    </div>
-
-    <div class="col-right">
-      <div class="stage glass">
-        <canvas id="carCanvas" aria-label="Interactive 3D car"></canvas>
-        <div class="stage-hud">
-          <span class="chip" id="styleChip">Hatchback</span>
-          <span class="chip live" id="liveChip"><i></i>Live</span>
-        </div>
-        <div class="reveal" id="reveal" hidden>
-          <small>Estimated fair price</small>
-          <div class="price" id="price">₹0</div>
-          <div class="range" id="rangeText"></div>
+        <div id="coverage"></div>
+      </div>
+      <div id="loading" role="status">Loading the vehicle catalogue…</div>
+      <div class="layout" hidden id="layout">
+        <form id="inputs" class="card">
+          <div class="between">
+            <h2>Vehicle details</h2>
+            <button id="reset" type="button">Reset</button>
+          </div>
+          <label>Make<select id="brand" required></select></label>
+          <label>Model<select id="model" required></select></label>
+          <div class="two">
+            <label>Manufacture year<select id="year" required></select></label>
+            <label>Fuel<select id="fuel" required></select></label>
+          </div>
+          <div class="two">
+            <label>Transmission<select id="gear" required></select></label>
+            <label
+              >Owner count<select id="owners">
+                <option value="1">First owner</option>
+                <option value="2">Second</option>
+                <option value="3">Third</option>
+                <option value="4">Fourth</option>
+                <option value="5">Fifth</option>
+              </select></label
+            >
+          </div>
+          <label>City<select id="city"></select></label>
+          <label
+            >Odometer
+            <span class="unit"
+              ><input
+                id="km"
+                type="number"
+                min="100"
+                max="350000"
+                required
+                inputmode="numeric"
+                value="45000"
+              /><span>km</span></span
+            ></label
+          >
+          <label
+            >Asking price <small>Optional</small
+            ><span class="unit"
+              ><span>₹</span
+              ><input
+                id="ask"
+                min="1"
+                max="100000000"
+                placeholder="Enter a price to compare"
+                inputmode="numeric"
+                type="number" /></span
+          ></label>
+          <button class="primary" id="submit">
+            Estimate value <span>→</span>
+          </button>
+          <p class="sub">
+            Only combinations with matching listings are available. Check the
+            selected year and fuel when you switch models.
+          </p>
+        </form>
+        <div class="out">
+          <section class="stage">
+            <div class="between">
+              <div>
+                <div class="kicker" id="status">Example vehicle</div>
+                <h2 id="title"></h2>
+                <div id="spec"></div>
+              </div>
+              <button id="spin" type="button" aria-pressed="false">
+                Rotate 360°
+              </button>
+            </div>
+            <canvas
+              id="carCanvas"
+              aria-label="Illustrative vehicle. Drag to rotate."
+            ></canvas>
+            <div class="between base">
+              <div class="colors" aria-label="Preview paint"></div>
+              <small><span id="styleChip"></span> · Illustrative 3D view</small>
+            </div>
+          </section>
+          <div id="message" role="status" hidden></div>
+          <section class="card" id="result" hidden>
+            <div class="between">
+              <div>
+                <div class="kicker">Estimated listing price</div>
+                <strong id="price"></strong>
+              </div>
+              <button id="save">＋ Save</button>
+            </div>
+            <div class="meter"></div>
+            <div class="between scale">
+              <b id="low"></b><small>Typical range</small><b id="high"></b>
+            </div>
+            <div id="verdict" hidden></div>
+            <p class="sub" id="explain"></p>
+            <div id="flags"></div>
+            <div class="between foot">
+              <span id="count"></span
+              ><button id="print">Print / Save PDF ↗</button>
+            </div>
+          </section>
         </div>
       </div>
-
-      <div class="glass result" id="result" hidden>
-        <div class="result-top">
-          <div><small>Fair-price range</small><div class="range-big" id="rangeBig"></div></div>
-          <div class="badges"><span class="seg" id="segBadge"></span><span class="verdict" id="verdict" hidden></span></div>
-        </div>
-        <div class="bar" id="bar"><span class="band" id="band"></span><span class="mid" id="mid"></span><span class="ask" id="ask" hidden></span></div>
-        <div class="bar-legend"><span id="lowL"></span><span id="highL"></span></div>
-        <p class="hint" id="hint"></p>
+      <div id="detail" class="layout bottom" hidden>
+        <section class="card">
+          <h2>Odometer comparison</h2>
+          <p class="sub">
+            Estimated prices for the same car at different odometer readings.
+          </p>
+          <div id="scenarios"></div>
+        </section>
+        <section class="card">
+          <div class="between">
+            <h2>Similar listings</h2>
+            <span id="med"></span>
+          </div>
+          <p class="sub">
+            Same model, year, fuel and gearbox. Historical asking prices,
+            rounded to ₹1,000.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>Distance</th>
+                <th>Owners</th>
+                <th>Listed price</th>
+              </tr>
+            </thead>
+            <tbody id="matches"></tbody>
+          </table>
+        </section>
       </div>
-    </div>
-  </div>
-
-  <div class="charts" id="charts" hidden>
-    <div class="glass chart"><h3>Value over time</h3><p>Model trend: predicted price of this exact car across the model years in the dataset.</p><canvas id="ageChart"></canvas></div>
-    <div class="glass chart"><h3>Value vs kilometres</h3><p>How much each additional 25,000 km costs in resale value.</p><canvas id="kmChart"></canvas></div>
-    <div class="glass chart wide"><h3>Similar listings in the data</h3><div id="similar" class="similar"></div></div>
-  </div>
-</section>
-
-</main>
-
-<script type="module" src="/static/app.js?v=cleanup-1"></script>
-</body>
+      <details class="card" id="method">
+        <summary>How we estimate prices</summary>
+        <p id="audit"></p>
+        <p id="scores"></p>
+        <p>
+          These are estimates of advertised prices from 2025–26 data, not live
+          offers or verified sale prices. Condition, accidents, trim, insurance
+          and service history can change the value. Compare recent local offers
+          and inspect the car before agreeing to a price.
+        </p>
+        <p>
+          Data sources &nbsp;
+          <a
+            href="https://www.kaggle.com/datasets/shashi0dev/indian-used-car-listings-57480-clean-records"
+            >Shashi (2025)</a
+          >
+          ·
+          <a
+            href="https://www.kaggle.com/datasets/sumangoudakaggle/second-hand-car-dataset-cardekho"
+            >CarDekho listings (2026)</a
+          >
+        </p>
+      </details>
+    </main>
+    <dialog id="garage">
+      <div class="between">
+        <h2>Compare saved cars</h2>
+        <button id="close">Close ×</button>
+      </div>
+      <p class="sub">Up to four valuations saved on this device.</p>
+      <div id="list"></div>
+    </dialog>
+    <noscript>Enable JavaScript to calculate a valuation.</noscript>
+  </body>
 </html>
